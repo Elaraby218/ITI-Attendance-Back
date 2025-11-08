@@ -79,8 +79,15 @@ export class UsersService {
     return this.usersRepository.find();
   }
 
-  async update(id: number, updateData: Partial<User>): Promise<User> {
+  async update(id: number, updateData: any): Promise<User> {
     const user = await this.findById(id);
+    
+    // If password is being updated, hash it
+    if (updateData.password) {
+      updateData.password_hash = await bcrypt.hash(updateData.password, 10);
+      delete updateData.password;
+    }
+
     Object.assign(user, updateData);
     return this.usersRepository.save(user);
   }

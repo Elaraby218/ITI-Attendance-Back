@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../../entities/user.entity';
 import { UsersService } from './users.service';
-import { AuthController } from './users.controller';
+import { AuthController } from './auth.controller';
+import { UserController } from './user.controller';
 import { AuthService } from '../auth/auth.service';
 import { JwtModule } from '@nestjs/jwt';
 
@@ -15,7 +16,7 @@ import { JwtModule } from '@nestjs/jwt';
     }),
   ],
   providers: [UsersService, AuthService],
-  controllers: [AuthController],
+  controllers: [AuthController, UserController],
   exports: [UsersService, AuthService],
 })
 export class UsersModule {}

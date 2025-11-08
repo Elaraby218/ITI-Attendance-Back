@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { typeOrmConfig } from './config/typeorm.config';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { TrainingModule } from './modules/training/training.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module';
     PassportModule,
     UsersModule,
     AuthModule,
+    TrainingModule,
   ],
   controllers: [AppController],
   providers: [AppService],
