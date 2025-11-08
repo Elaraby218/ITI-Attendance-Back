@@ -35,8 +35,14 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Register a new user' })
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: 'Register a new user (Super Admin only)',
+    description: 'Only users with super_admin role can create new users',
+  })
   @ApiBody({ type: CreateUserDto })
   @ApiResponse({
     status: 201,
@@ -56,10 +62,18 @@ export class AuthController {
     description: 'Validation error',
   })
   @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin role can create users',
+  })
+  @ApiResponse({
     status: 409,
     description: 'User with this email already exists',
   })
-  async register(@Body() createUserDto: CreateUserDto) {
+  async register(@Body() createUserDto: CreateUserDto, @Request() req: any) {
     const user = await this.usersService.create(createUserDto);
     return {
       id: user.id,
