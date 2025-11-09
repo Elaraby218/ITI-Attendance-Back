@@ -7,6 +7,7 @@ import { typeOrmConfig } from './config/typeorm.config';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { TrainingModule } from './modules/training/training.module';
+import { TrackModule } from './modules/track/track.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { TrainingModule } from './modules/training/training.module';
     UsersModule,
     AuthModule,
     TrainingModule,
+    TrackModule,
   ],
   controllers: [AppController],
   providers: [AppService],
