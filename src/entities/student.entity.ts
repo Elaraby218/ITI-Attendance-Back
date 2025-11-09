@@ -20,7 +20,7 @@ export class Student {
   @Column({ type: 'varchar', length: 100 })
   name: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100})
   email: string;
 
   @Column({ type: 'varchar', length: 20, unique: true })

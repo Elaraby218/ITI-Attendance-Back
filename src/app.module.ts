@@ -8,6 +8,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { TrainingModule } from './modules/training/training.module';
 import { TrackModule } from './modules/track/track.module';
+import { StudentsModule } from './modules/students/students.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { TrackModule } from './modules/track/track.module';
     AuthModule,
     TrainingModule,
     TrackModule,
+    StudentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
