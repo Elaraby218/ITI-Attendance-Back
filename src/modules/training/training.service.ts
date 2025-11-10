@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Training } from '../../entities/training.entity';
 import { User } from '../../entities/user.entity';
+import { AdminControl } from '../../entities/admin-control.entity';
 import { CreateTrainingDto, UpdateTrainingDto } from './dto';
 
 @Injectable()
@@ -12,6 +13,8 @@ export class TrainingService {
     private trainingRepository: Repository<Training>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    @InjectRepository(AdminControl)
+    private adminControlRepository: Repository<AdminControl>,
   ) {}
 
   /**
@@ -43,8 +46,18 @@ export class TrainingService {
       admin_id: createTrainingDto.admin_id,
     });
 
-    // Save and reload with relations
+    // Save training
     const savedTraining = await this.trainingRepository.save(training);
+
+    // Create AdminControl record for this training with is_attendance_open = true by default
+    const adminControl = this.adminControlRepository.create({
+      training_id: savedTraining.id,
+      is_attendance_open: true,
+    });
+
+    await this.adminControlRepository.save(adminControl);
+
+    // Return training with relations
     return this.findById(savedTraining.id);
   }
 
@@ -120,11 +133,17 @@ export class TrainingService {
 
   /**
    * Delete training by ID
+   * Also deletes associated AdminControl record
    * @param id - Training ID
    * @returns Success message
    */
   async delete(id: number): Promise<{ message: string }> {
     const training = await this.findById(id);
+
+    // Delete AdminControl record first (cascade or manual)
+    await this.adminControlRepository.delete({ training_id: id });
+
+    // Delete training
     await this.trainingRepository.remove(training);
     return { message: `Training with ID ${id} deleted successfully` };
   }
