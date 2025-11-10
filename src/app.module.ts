@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { TrainingModule } from './modules/training/training.module';
 import { TrackModule } from './modules/track/track.module';
 import { StudentsModule } from './modules/students/students.module';
+import { AdminControlModule } from './modules/admin-control/admin-control.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { StudentsModule } from './modules/students/students.module';
     TrainingModule,
     TrackModule,
     StudentsModule,
+    AdminControlModule,
   ],
   controllers: [AppController],
   providers: [AppService],

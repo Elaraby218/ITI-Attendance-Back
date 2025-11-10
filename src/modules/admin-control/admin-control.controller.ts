@@ -1,0 +1,151 @@
+import {
+  Controller,
+  Get,
+  Put,
+  Param,
+  Body,
+  UseGuards,
+  ParseIntPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
+import { AdminControlService } from './admin-control.service';
+import { UpdateAdminControlDto } from './dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { TimezoneUtil } from '../../common/utils/timezone.util';
+
+@ApiTags('Admin Control')
+@Controller('admin-control')
+@ApiBearerAuth('JWT')
+export class AdminControlController {
+  constructor(private adminControlService: AdminControlService) {}
+
+  /**
+   * Format AdminControl response
+   */
+  private formatAdminControlResponse(adminControl: any) {
+    if (!adminControl) {
+      throw new Error('AdminControl not found');
+    }
+
+    return {
+      id: adminControl.id,
+      training_id: adminControl.training_id,
+      is_attendance_open: adminControl.is_attendance_open,
+      updated_at: TimezoneUtil.formatEgyptTime(
+        new Date(adminControl.updated_at),
+      ),
+    };
+  }
+
+  /**
+   * Get AdminControl status for a training (Super Admin only)
+   */
+  @Get(':trainingId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiParam({
+    name: 'trainingId',
+    description: 'Training ID',
+    example: 1,
+  })
+  @ApiOperation({
+    summary: 'Get AdminControl status for a training',
+    description: 'Only super_admin can view attendance control status',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'AdminControl status retrieved successfully',
+    schema: {
+      example: {
+        id: 1,
+        training_id: 1,
+        is_attendance_open: true,
+        updated_at: '10/11/2025 14:30:45',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can view admin control',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Training or AdminControl not found',
+  })
+  async getByTraining(
+    @Param('trainingId', ParseIntPipe) trainingId: number,
+  ) {
+    const adminControl =
+      await this.adminControlService.getByTraining(trainingId);
+    return this.formatAdminControlResponse(adminControl);
+  }
+
+  /**
+   * Update AdminControl (open/close attendance) for a training (Super Admin only)
+   */
+  @Put(':trainingId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiParam({
+    name: 'trainingId',
+    description: 'Training ID',
+    example: 1,
+  })
+  @ApiOperation({
+    summary: 'Update AdminControl (open/close attendance)',
+    description: 'Only super_admin can open or close attendance for a training',
+  })
+  @ApiBody({ type: UpdateAdminControlDto })
+  @ApiResponse({
+    status: 200,
+    description: 'AdminControl updated successfully',
+    schema: {
+      example: {
+        id: 1,
+        training_id: 1,
+        is_attendance_open: false,
+        updated_at: '10/11/2025 14:31:20',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error - is_attendance_open must be boolean',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can update admin control',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Training or AdminControl not found',
+  })
+  async updateByTraining(
+    @Param('trainingId', ParseIntPipe) trainingId: number,
+    @Body() updateAdminControlDto: UpdateAdminControlDto,
+  ) {
+    const adminControl =
+      await this.adminControlService.updateByTraining(
+        trainingId,
+        updateAdminControlDto,
+      );
+    return this.formatAdminControlResponse(adminControl);
+  }
+}
