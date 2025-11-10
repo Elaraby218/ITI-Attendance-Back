@@ -29,10 +29,10 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: 'User role',
-    enum: ['super_admin', 'training_admin'],
+    enum: ['super_admin', 'training_admin' , "office_employee"],
     example: 'training_admin',
   })
-  @IsEnum(['super_admin', 'training_admin'], {
+  @IsEnum(['super_admin', 'training_admin',"office_employee"], {
     message: 'Role must be either super_admin or training_admin',
   })
   @IsNotEmpty()
