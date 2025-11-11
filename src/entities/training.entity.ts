@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   OneToMany,
+  JoinColumn,
 } from 'typeorm';
 import { User } from './user.entity';
 import { Track } from './track.entity';
@@ -17,13 +18,11 @@ export class Training {
   @Column({ type: 'varchar', length: 100 })
   name: string;
 
-  @Column({ type: 'int' })
-  admin_id: number;
-
   @CreateDateColumn()
   created_at: Date;
 
   @ManyToOne(() => User, (user) => user.trainings)
+  @JoinColumn({ name: 'adminId' })
   admin: User;
 
   @OneToMany(() => Track, (track) => track.training)

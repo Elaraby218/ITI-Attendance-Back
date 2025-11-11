@@ -27,7 +27,7 @@ export class AttendanceService {
   /**
    * Search student by national ID with today's attendance record
    * @param searchStudentDto - Contains national_id
-   * @returns Student with track details and today's attendance record id (if exists)
+   * @returns Student with track details and today's attendance record id (if exists - returns LATEST today's record)
    */
   async searchStudentByNationalId(
     searchStudentDto: SearchStudentDto,
@@ -43,14 +43,17 @@ export class AttendanceService {
       );
     }
 
-    // Get today's attendance record if exists
+    // Get today's LATEST attendance record if exists
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const todayAttendance = await this.attendanceRepository.findOne({
       where: {
-        student_id: student.id,
+        student: { id: student.id },
         date: today,
+      },
+      order: {
+        id: 'DESC', // Get the latest attendance record
       },
     });
 
@@ -66,42 +69,42 @@ export class AttendanceService {
    * Verifies attendance is open for the training
    */
   async checkIn(checkInDto: CheckInDto): Promise<AttendanceRecord> {
-    const { student_id, track_id } = checkInDto;
+    const { studentId, trackId } = checkInDto;
 
     // Verify student exists
     const student = await this.studentRepository.findOne({
-      where: { id: student_id },
+      where: { id: studentId },
       relations: ['track', 'track.training'],
     });
 
     if (!student) {
-      throw new NotFoundException(`Student with ID ${student_id} not found`);
+      throw new NotFoundException(`Student with ID ${studentId} not found`);
     }
 
     // Verify track exists and student is in this track
     const track = await this.trackRepository.findOne({
-      where: { id: track_id },
+      where: { id: trackId },
       relations: ['training'],
     });
 
     if (!track) {
-      throw new NotFoundException(`Track with ID ${track_id} not found`);
+      throw new NotFoundException(`Track with ID ${trackId} not found`);
     }
 
-    if (student.track_id !== track_id) {
+    if (student.track.id !== trackId) {
       throw new BadRequestException(
-        `Student is not assigned to track with ID ${track_id}`,
+        `Student is not assigned to track with ID ${trackId}`,
       );
     }
 
     // Verify attendance is open for this training
     const adminControl = await this.adminControlRepository.findOne({
-      where: { training_id: track.training_id },
+      where: { training: { id: track.training.id } },
     });
 
     if (!adminControl) {
       throw new NotFoundException(
-        `AdminControl not found for training ID ${track.training_id}`,
+        `AdminControl not found for training ID ${track.training.id}`,
       );
     }
 
@@ -117,7 +120,7 @@ export class AttendanceService {
 
     const existingCheckIn = await this.attendanceRepository.findOne({
       where: {
-        student_id,
+        student: { id: studentId },
         date: today,
       },
     });
@@ -130,7 +133,7 @@ export class AttendanceService {
 
     // Create attendance record
     const attendance = this.attendanceRepository.create({
-      student_id,
+      student,
       date: today,
       check_in_time: new Date(),
       status: 'present',
@@ -144,15 +147,15 @@ export class AttendanceService {
    * Updates existing attendance record with check_out_time
    */
   async checkOut(checkOutDto: CheckOutDto): Promise<AttendanceRecord> {
-    const { student_id, attendance_id } = checkOutDto;
+    const { studentId, attendance_id } = checkOutDto;
 
     // Verify student exists
     const student = await this.studentRepository.findOne({
-      where: { id: student_id },
+      where: { id: studentId },
     });
 
     if (!student) {
-      throw new NotFoundException(`Student with ID ${student_id} not found`);
+      throw new NotFoundException(`Student with ID ${studentId} not found`);
     }
 
     // Verify attendance record exists and belongs to this student
@@ -167,7 +170,7 @@ export class AttendanceService {
       );
     }
 
-    if (attendance.student_id !== student_id) {
+    if (attendance.student.id !== studentId) {
       throw new BadRequestException(
         `Attendance record does not belong to this student`,
       );
@@ -197,7 +200,7 @@ export class AttendanceService {
 
     return await this.attendanceRepository.findOne({
       where: {
-        student_id,
+        student: { id: student_id },
         date: today,
       },
       relations: ['student'],

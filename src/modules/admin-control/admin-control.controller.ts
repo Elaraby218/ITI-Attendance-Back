@@ -38,7 +38,7 @@ export class AdminControlController {
 
     return {
       id: adminControl.id,
-      training_id: adminControl.training_id,
+      trainingId: adminControl.training.id,
       is_attendance_open: adminControl.is_attendance_open,
       updated_at: TimezoneUtil.formatEgyptTime(
         new Date(adminControl.updated_at),
@@ -67,7 +67,7 @@ export class AdminControlController {
     schema: {
       example: {
         id: 1,
-        training_id: 1,
+        trainingId: 1,
         is_attendance_open: true,
         updated_at: '10/11/2025 14:30:45',
       },
@@ -108,14 +108,30 @@ export class AdminControlController {
     summary: 'Update AdminControl (open/close attendance)',
     description: 'Only super_admin can open or close attendance for a training',
   })
-  @ApiBody({ type: UpdateAdminControlDto })
+  @ApiBody({
+    type: UpdateAdminControlDto,
+    examples: {
+      example1: {
+        summary: 'Open attendance',
+        value: {
+          is_attendance_open: true,
+        },
+      },
+      example2: {
+        summary: 'Close attendance',
+        value: {
+          is_attendance_open: false,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 200,
     description: 'AdminControl updated successfully',
     schema: {
       example: {
         id: 1,
-        training_id: 1,
+        trainingId: 1,
         is_attendance_open: false,
         updated_at: '10/11/2025 14:31:20',
       },

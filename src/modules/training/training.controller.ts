@@ -43,7 +43,7 @@ export class TrainingController {
     return {
       id: training.id,
       name: training.name,
-      admin_id: training.admin_id,
+      adminId: training.admin.id,
       created_at: TimezoneUtil.formatEgyptTime(training.created_at),
     };
   }
@@ -60,7 +60,18 @@ export class TrainingController {
     summary: 'Create a new training',
     description: 'Only super_admin can create trainings. Assign a training admin to the training.',
   })
-  @ApiBody({ type: CreateTrainingDto })
+  @ApiBody({
+    type: CreateTrainingDto,
+    examples: {
+      example1: {
+        summary: 'Create new training',
+        value: {
+          name: 'Advanced JavaScript Training',
+          adminId: 2,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: 'Training created successfully',
@@ -68,7 +79,7 @@ export class TrainingController {
       example: {
         id: 1,
         name: 'Advanced JavaScript Training',
-        admin_id: 2,
+        adminId: 2,
         created_at: '2025-11-08 12:03:10',
       },
     },
@@ -113,13 +124,13 @@ export class TrainingController {
         {
           id: 1,
           name: 'Advanced JavaScript Training',
-          admin_id: 2,
+          adminId: 2,
           created_at: '2025-11-08 12:03:10',
         },
         {
           id: 2,
           name: 'Python Bootcamp',
-          admin_id: 3,
+          adminId: 3,
           created_at: '2025-11-07 10:15:45',
         },
       ],
@@ -161,7 +172,7 @@ export class TrainingController {
       example: {
         id: 1,
         name: 'Advanced JavaScript Training',
-        admin_id: 2,
+        adminId: 2,
         created_at: '2025-11-08 12:03:10',
       },
     },
@@ -199,7 +210,18 @@ export class TrainingController {
     summary: 'Update training by ID',
     description: 'Only super_admin can update trainings',
   })
-  @ApiBody({ type: UpdateTrainingDto })
+  @ApiBody({
+    type: UpdateTrainingDto,
+    examples: {
+      example1: {
+        summary: 'Update training name and admin',
+        value: {
+          name: 'Updated Training Name',
+          adminId: 2,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 200,
     description: 'Training updated successfully',
@@ -207,7 +229,7 @@ export class TrainingController {
       example: {
         id: 1,
         name: 'Updated Training Name',
-        admin_id: 2,
+        adminId: 2,
         created_at: '2025-11-08 12:03:10',
       },
     },

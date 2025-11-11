@@ -38,8 +38,8 @@ export class AttendanceController {
     }
 
     return {
-      id: attendance.id,
-      student_id: attendance.student_id,
+      attendance_id: attendance.id,
+      studentId: attendance.student.id,
       date: TimezoneUtil.formatEgyptTime(new Date(attendance.date)),
       check_in_time: TimezoneUtil.formatEgyptTime(
         new Date(attendance.check_in_time),
@@ -53,15 +53,15 @@ export class AttendanceController {
   }
 
   /**
-   * Search student by national ID (Office Employee only)
+   * Search student by national ID (Office Employee and Super Admin)
    */
   @Get('search-student')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('office_employee')
+  @Roles('office_employee', 'super_admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Search student by national ID',
-    description: 'Only office_employee can search for students by national ID. Use query parameter to pass the national ID. Returns student info and today\'s attendance record id if exists.',
+    description: 'Office_employee and super_admin can search for students by national ID. Use query parameter to pass the national ID. Returns student info and today\'s attendance record id if exists.',
   })
   @ApiResponse({
     status: 200,
@@ -72,7 +72,7 @@ export class AttendanceController {
         name: 'Ahmed Mohamed',
         email: 'ahmed@example.com',
         national_id: '12345678901234',
-        track_id: 1,
+        trackId: 1,
         qr_code: 'data:image/png;base64,...',
         barcode: 'data:image/png;base64,...',
         attendance_id: 1,
@@ -90,7 +90,7 @@ export class AttendanceController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Only office_employee can search students',
+    description: 'Forbidden - Only office_employee and super_admin can search students',
   })
   @ApiResponse({
     status: 404,
@@ -111,7 +111,7 @@ export class AttendanceController {
       name: student.name,
       email: student.email,
       national_id: student.national_id,
-      track_id: student.track_id,
+      track_id: student.track.id,
       qr_code: student.qr_code,
       barcode: student.barcode,
       attendance_id,
@@ -120,15 +120,15 @@ export class AttendanceController {
   }
 
   /**
-   * Check-in a student (Office Employee only)
+   * Check-in a student (Office Employee and Super Admin)
    */
   @Post('check-in')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('office_employee')
+  @Roles('office_employee', 'super_admin')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Check-in a student',
-    description: 'Only office_employee can record student check-in',
+    description: 'Office_employee and super_admin can record student check-in',
   })
   @ApiBody({
     type: CheckInDto,
@@ -136,8 +136,8 @@ export class AttendanceController {
       example1: {
         summary: 'Check-in student to track',
         value: {
-          student_id: 1,
-          track_id: 1,
+          studentId: 1,
+          trackId: 1,
         },
       },
     },
@@ -147,8 +147,8 @@ export class AttendanceController {
     description: 'Student checked in successfully',
     schema: {
       example: {
-        id: 1,
-        student_id: 1,
+        attendance_id: 1,
+        studentId: 1,
         date: '2025-11-10',
         check_in_time: '10/11/2025 09:00:15',
         check_out_time: null,
@@ -168,7 +168,7 @@ export class AttendanceController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Only office_employee can check in students',
+    description: 'Forbidden - Only office_employee and super_admin can check in students',
   })
   @ApiResponse({
     status: 404,
@@ -180,15 +180,15 @@ export class AttendanceController {
   }
 
   /**
-   * Check-out a student (Office Employee only)
+   * Check-out a student (Office Employee and Super Admin)
    */
   @Post('check-out')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('office_employee')
+  @Roles('office_employee', 'super_admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Check-out a student',
-    description: 'Only office_employee can record student check-out',
+    description: 'Office_employee and super_admin can record student check-out',
   })
   @ApiBody({
     type: CheckOutDto,
@@ -196,7 +196,7 @@ export class AttendanceController {
       example1: {
         summary: 'Check-out student from attendance',
         value: {
-          student_id: 1,
+          studentId: 1,
           attendance_id: 1,
         },
       },
@@ -207,8 +207,8 @@ export class AttendanceController {
     description: 'Student checked out successfully',
     schema: {
       example: {
-        id: 1,
-        student_id: 1,
+        attendance_id: 1,
+        studentId: 1,
         date: '2025-11-10',
         check_in_time: '10/11/2025 09:00:15',
         check_out_time: '10/11/2025 17:30:45',
@@ -227,7 +227,7 @@ export class AttendanceController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Only office_employee can check out students',
+    description: 'Forbidden - Only office_employee and super_admin can check out students',
   })
   @ApiResponse({
     status: 404,

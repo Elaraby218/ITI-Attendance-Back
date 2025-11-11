@@ -16,25 +16,25 @@ export class TrackService {
 
   /**
    * Create a new track
-   * @param createTrackDto - Track data with name and training_id
+   * @param createTrackDto - Track data with name and training_id (from request body)
    * @returns Created track with training details
    */
   async create(createTrackDto: CreateTrackDto): Promise<Track> {
     // Verify training exists
     const training = await this.trainingRepository.findOne({
-      where: { id: createTrackDto.training_id },
+      where: { id: createTrackDto.trainingId },
     });
 
     if (!training) {
       throw new NotFoundException(
-        `Training with ID ${createTrackDto.training_id} not found`,
+        `Training with ID ${createTrackDto.trainingId} not found`,
       );
     }
 
     // Create track
     const track = this.trackRepository.create({
       name: createTrackDto.name,
-      training_id: createTrackDto.training_id,
+      training,
     });
 
     // Save and reload with relations
@@ -50,12 +50,12 @@ export class TrackService {
   async bulkCreate(bulkCreateTracksDto: BulkCreateTracksDto): Promise<Track[]> {
     // Verify training exists
     const training = await this.trainingRepository.findOne({
-      where: { id: bulkCreateTracksDto.training_id },
+      where: { id: bulkCreateTracksDto.trainingId },
     });
 
     if (!training) {
       throw new NotFoundException(
-        `Training with ID ${bulkCreateTracksDto.training_id} not found`,
+        `Training with ID ${bulkCreateTracksDto.trainingId} not found`,
       );
     }
 
@@ -68,7 +68,7 @@ export class TrackService {
     const tracks = bulkCreateTracksDto.track_names.map(name =>
       this.trackRepository.create({
         name: name.trim(),
-        training_id: bulkCreateTracksDto.training_id,
+        training,
       }),
     );
 
@@ -76,7 +76,7 @@ export class TrackService {
     await this.trackRepository.save(tracks);
 
     // Reload all tracks with relations
-    return this.findByTraining(bulkCreateTracksDto.training_id);
+    return this.findByTraining(bulkCreateTracksDto.trainingId);
   }
 
   /**
@@ -124,18 +124,18 @@ export class TrackService {
       track.name = updateTrackDto.name;
     }
 
-    if (updateTrackDto.training_id) {
+    if (updateTrackDto.trainingId) {
       const training = await this.trainingRepository.findOne({
-        where: { id: updateTrackDto.training_id },
+        where: { id: updateTrackDto.trainingId },
       });
 
       if (!training) {
         throw new NotFoundException(
-          `Training with ID ${updateTrackDto.training_id} not found`,
+          `Training with ID ${updateTrackDto.trainingId} not found`,
         );
       }
 
-      track.training_id = updateTrackDto.training_id;
+      track.training = training;
     }
 
     await this.trackRepository.save(track);
@@ -160,7 +160,7 @@ export class TrackService {
    */
   async findByTraining(trainingId: number): Promise<Track[]> {
     return this.trackRepository.find({
-      where: { training_id: trainingId },
+      where: { training: { id: trainingId } },
       relations: ['training'],
       order: { id: 'ASC' },
     });

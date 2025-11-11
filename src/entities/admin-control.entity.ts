@@ -4,6 +4,7 @@ import {
   Column,
   UpdateDateColumn,
   ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import { Training } from './training.entity';
 
@@ -12,9 +13,6 @@ export class AdminControl {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'int' })
-  training_id: number;
-
   @Column({ type: 'boolean', default: true })
   is_attendance_open: boolean;
 
@@ -22,5 +20,6 @@ export class AdminControl {
   updated_at: Date;
 
   @ManyToOne(() => Training)
+  @JoinColumn({ name: 'trainingId' })
   training: Training;
 }

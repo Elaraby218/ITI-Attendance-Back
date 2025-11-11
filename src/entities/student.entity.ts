@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   OneToMany,
+  JoinColumn,
 } from 'typeorm';
 import { Track } from './track.entity';
 import { AttendanceRecord } from './attendance-record.entity';
@@ -13,9 +14,6 @@ import { AttendanceRecord } from './attendance-record.entity';
 export class Student {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ type: 'int' })
-  track_id: number;
 
   @Column({ type: 'varchar', length: 100 })
   name: string;
@@ -36,6 +34,7 @@ export class Student {
   created_at: Date;
 
   @ManyToOne(() => Track, (track) => track.students)
+  @JoinColumn({ name: 'trackId' })
   track: Track;
 
   @OneToMany(() => AttendanceRecord, (record) => record.student)

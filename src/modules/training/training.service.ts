@@ -25,25 +25,25 @@ export class TrainingService {
   async create(createTrainingDto: CreateTrainingDto): Promise<Training> {
     // Verify admin exists and has training_admin or super_admin role
     const admin = await this.userRepository.findOne({
-      where: { id: createTrainingDto.admin_id },
+      where: { id: createTrainingDto.adminId },
     });
 
     if (!admin) {
       throw new NotFoundException(
-        `Admin with ID ${createTrainingDto.admin_id} not found`,
+        `Admin with ID ${createTrainingDto.adminId} not found`,
       );
     }
 
     if (admin.role !== 'training_admin' && admin.role !== 'super_admin') {
       throw new BadRequestException(
-        `User with ID ${createTrainingDto.admin_id} must have training_admin or super_admin role`,
+        `User with ID ${createTrainingDto.adminId} must have training_admin or super_admin role`,
       );
     }
 
     // Create training
     const training = this.trainingRepository.create({
       name: createTrainingDto.name,
-      admin_id: createTrainingDto.admin_id,
+      admin,
     });
 
     // Save training
@@ -51,7 +51,7 @@ export class TrainingService {
 
     // Create AdminControl record for this training with is_attendance_open = true by default
     const adminControl = this.adminControlRepository.create({
-      training_id: savedTraining.id,
+      training: savedTraining,
       is_attendance_open: true,
     });
 
@@ -106,24 +106,23 @@ export class TrainingService {
       training.name = updateTrainingDto.name;
     }
 
-    if (updateTrainingDto.admin_id) {
+    if (updateTrainingDto.adminId) {
       const admin = await this.userRepository.findOne({
-        where: { id: updateTrainingDto.admin_id },
+        where: { id: updateTrainingDto.adminId },
       });
 
       if (!admin) {
         throw new NotFoundException(
-          `Admin with ID ${updateTrainingDto.admin_id} not found`,
+          `Admin with ID ${updateTrainingDto.adminId} not found`,
         );
       }
 
       if (admin.role !== 'training_admin' && admin.role !== 'super_admin') {
         throw new BadRequestException(
-          `User with ID ${updateTrainingDto.admin_id} must have training_admin or super_admin role`,
+          `User with ID ${updateTrainingDto.adminId} must have training_admin or super_admin role`,
         );
       }
 
-      training.admin_id = updateTrainingDto.admin_id;
       training.admin = admin;
     }
 
@@ -141,7 +140,7 @@ export class TrainingService {
     const training = await this.findById(id);
 
     // Delete AdminControl record first (cascade or manual)
-    await this.adminControlRepository.delete({ training_id: id });
+    await this.adminControlRepository.delete({ training: { id } });
 
     // Delete training
     await this.trainingRepository.remove(training);
@@ -155,7 +154,7 @@ export class TrainingService {
    */
   async findByAdmin(adminId: number): Promise<Training[]> {
     return this.trainingRepository.find({
-      where: { admin_id: adminId },
+      where: { admin: { id: adminId } },
       relations: ['admin'],
       order: { created_at: 'DESC' },
     });

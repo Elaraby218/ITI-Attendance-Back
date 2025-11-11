@@ -17,5 +17,5 @@ export class CreateTrackDto {
   })
   @IsNotEmpty({ message: 'Training ID is required' })
   @IsNumber({}, { message: 'Training ID must be a number' })
-  training_id: number;
+  trainingId: number;
 }

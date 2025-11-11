@@ -35,7 +35,7 @@ export class AdminControlService {
 
     // Get AdminControl for this training
     const adminControl = await this.adminControlRepository.findOne({
-      where: { training_id: trainingId },
+      where: { training: { id: trainingId } },
       relations: ['training'],
     });
 
@@ -69,7 +69,7 @@ export class AdminControlService {
 
     // Get AdminControl for this training
     const adminControl = await this.adminControlRepository.findOne({
-      where: { training_id: trainingId },
+      where: { training: { id: trainingId } },
       relations: ['training'],
     });
 

@@ -46,7 +46,7 @@ export class StudentsController {
       name: student.name,
       email: student.email,
       national_id: student.national_id,
-      track_id: student.track_id,
+      trackId: student.track.id,
       qr_code: student.qr_code,
       barcode: student.barcode,
       created_at: TimezoneUtil.formatEgyptTime(new Date(student.created_at)),
@@ -64,7 +64,20 @@ export class StudentsController {
     summary: 'Create a new student',
     description: 'Only super_admin and training_admin can create students. Automatically generates QR code and barcode based on national ID.',
   })
-  @ApiBody({ type: CreateStudentDto })
+  @ApiBody({
+    type: CreateStudentDto,
+    examples: {
+      example1: {
+        summary: 'Create new student',
+        value: {
+          name: 'Ahmed Mohamed',
+          email: 'ahmed@example.com',
+          national_id: '12345678901234',
+          trackId: 1,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: 'Student created successfully',
@@ -74,7 +87,7 @@ export class StudentsController {
         name: 'Ahmed Mohamed',
         email: 'ahmed@example.com',
         national_id: '12345678901234',
-        track_id: 1,
+        trackId: 1,
         qr_code: 'data:image/png;base64,...',
         barcode: '<svg>...</svg>',
         created_at: '2025-11-09T10:30:00.000Z',
@@ -132,7 +145,7 @@ export class StudentsController {
           name: 'Ahmed Mohamed',
           email: 'ahmed@example.com',
           national_id: '12345678901234',
-          track_id: 1,
+          trackId: 1,
           qr_code: 'data:image/png;base64,...',
           barcode: '<svg>...</svg>',
           created_at: '2025-11-09T10:30:00.000Z',
@@ -177,7 +190,7 @@ export class StudentsController {
         name: 'Ahmed Mohamed',
         email: 'ahmed@example.com',
         national_id: '12345678901234',
-        track_id: 1,
+        trackId: 1,
         qr_code: 'data:image/png;base64,...',
         barcode: '<svg>...</svg>',
         created_at: '2025-11-09T10:30:00.000Z',
@@ -226,7 +239,7 @@ export class StudentsController {
           name: 'Ahmed Mohamed',
           email: 'ahmed@example.com',
           national_id: '12345678901234',
-          track_id: 1,
+          trackId: 1,
           qr_code: 'data:image/png;base64,...',
           barcode: '<svg>...</svg>',
           created_at: '2025-11-09T10:30:00.000Z',
@@ -262,7 +275,19 @@ export class StudentsController {
     summary: 'Update student',
     description: 'Only super_admin can update student details. If national_id changes, QR code and barcode are regenerated.',
   })
-  @ApiBody({ type: UpdateStudentDto })
+  @ApiBody({
+    type: UpdateStudentDto,
+    examples: {
+      example1: {
+        summary: 'Update student name and email',
+        value: {
+          name: 'Ahmed Mohamed Updated',
+          email: 'ahmed.new@example.com',
+          trackId: 1,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 200,
     description: 'Student updated successfully',
@@ -272,7 +297,7 @@ export class StudentsController {
         name: 'Ahmed Mohamed Updated',
         email: 'ahmed.new@example.com',
         national_id: '12345678901234',
-        track_id: 1,
+        trackId: 1,
         qr_code: 'data:image/png;base64,...',
         barcode: '<svg>...</svg>',
         created_at: '2025-11-09T10:30:00.000Z',

@@ -17,5 +17,5 @@ export class CreateStudentDto {
   national_id: string;
 
   @IsNotEmpty({ message: 'Track ID is required' })
-  track_id: number;
+  trackId: number;
 }

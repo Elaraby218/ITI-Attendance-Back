@@ -25,16 +25,16 @@ export class StudentsService {
    * Generates QR code and barcode based on national_id
    */
   async create(createStudentDto: CreateStudentDto): Promise<Student> {
-    const { track_id, national_id, email, name } = createStudentDto;
+    const { trackId, national_id, email, name } = createStudentDto;
 
     // Validate track exists
     const track = await this.trackRepository.findOne({
-      where: { id: track_id },
+      where: { id: trackId },
     });
 
     if (!track) {
       throw new NotFoundException(
-        `Track with ID ${track_id} not found`,
+        `Track with ID ${trackId} not found`,
       );
     }
 
@@ -69,7 +69,7 @@ export class StudentsService {
         name: name.trim(),
         email: email.trim(),
         national_id,
-        track_id,
+        track,
         qr_code,
         barcode,
       });
@@ -115,7 +115,7 @@ export class StudentsService {
    */
   async findByTrack(trackId: number): Promise<Student[]> {
     return await this.studentRepository.find({
-      where: { track_id: trackId },
+      where: { track: { id: trackId } },
       relations: ['track'],
     });
   }
@@ -165,17 +165,19 @@ export class StudentsService {
       }
     }
 
-    // Validate track if track_id is being updated
-    if (updateStudentDto.track_id && updateStudentDto.track_id !== student.track_id) {
+    // Validate track if trackId is being updated
+    if (updateStudentDto.trackId && updateStudentDto.trackId !== student.track.id) {
       const track = await this.trackRepository.findOne({
-        where: { id: updateStudentDto.track_id },
+        where: { id: updateStudentDto.trackId },
       });
 
       if (!track) {
         throw new NotFoundException(
-          `Track with ID ${updateStudentDto.track_id} not found`,
+          `Track with ID ${updateStudentDto.trackId} not found`,
         );
       }
+
+      student.track = track;
     }
 
     // Update student

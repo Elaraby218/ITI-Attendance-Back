@@ -17,5 +17,5 @@ export class CreateTrainingDto {
   })
   @IsNotEmpty({ message: 'Training admin ID is required' })
   @IsNumber({}, { message: 'Training admin ID must be a number' })
-  admin_id: number;
+  adminId: number;
 }

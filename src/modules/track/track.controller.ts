@@ -41,7 +41,7 @@ export class TrackController {
     return {
       id: track.id,
       name: track.name,
-      training_id: track.training_id,
+      trainingId: track.training.id,
     };
   }
 
@@ -57,7 +57,18 @@ export class TrackController {
     summary: 'Create a new track',
     description: 'Only super_admin can create tracks. Requires training ID.',
   })
-  @ApiBody({ type: CreateTrackDto })
+  @ApiBody({
+    type: CreateTrackDto,
+    examples: {
+      example1: {
+        summary: 'Create track for training',
+        value: {
+          name: 'Track A',
+          trainingId: 1,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: 'Track created successfully',
@@ -65,7 +76,7 @@ export class TrackController {
       example: {
         id: 1,
         name: 'Track A',
-        training_id: 1,
+        trainingId: 1,
       },
     },
   })
@@ -102,7 +113,18 @@ export class TrackController {
     summary: 'Create multiple tracks for a training',
     description: 'Only super_admin can bulk create tracks. Requires training ID and array of track names.',
   })
-  @ApiBody({ type: BulkCreateTracksDto })
+  @ApiBody({
+    type: BulkCreateTracksDto,
+    examples: {
+      example1: {
+        summary: 'Bulk create tracks',
+        value: {
+          trainingId: 1,
+          track_names: ['Track A', 'Track B', 'Track C'],
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 201,
     description: 'Tracks created successfully',
@@ -111,24 +133,24 @@ export class TrackController {
         {
           id: 1,
           name: 'Track A',
-          training_id: 1,
+          trainingId: 1,
         },
         {
           id: 2,
           name: 'Track B',
-          training_id: 1,
+          trainingId: 1,
         },
         {
           id: 3,
           name: 'Track C',
-          training_id: 1,
+          trainingId: 1,
         },
       ],
     },
   })
   @ApiResponse({
     status: 400,
-    description: 'Validation error - invalid training_id or empty track_names array',
+    description: 'Validation error - invalid trainingId or empty track_names array',
   })
   @ApiResponse({
     status: 401,
@@ -166,12 +188,12 @@ export class TrackController {
         {
           id: 1,
           name: 'Track A',
-          training_id: 1,
+          trainingId: 1,
         },
         {
           id: 2,
           name: 'Track B',
-          training_id: 1,
+          trainingId: 1,
         },
       ],
     },
@@ -212,7 +234,7 @@ export class TrackController {
       example: {
         id: 1,
         name: 'Track A',
-        training_id: 1,
+        trainingId: 1,
       },
     },
   })
@@ -257,12 +279,12 @@ export class TrackController {
         {
           id: 1,
           name: 'Track A',
-          training_id: 1,
+          trainingId: 1,
         },
         {
           id: 2,
           name: 'Track B',
-          training_id: 1,
+          trainingId: 1,
         },
       ],
     },
@@ -296,7 +318,23 @@ export class TrackController {
     summary: 'Update track by ID',
     description: 'Only super_admin can update tracks',
   })
-  @ApiBody({ type: UpdateTrackDto })
+  @ApiBody({
+    type: UpdateTrackDto,
+    examples: {
+      example1: {
+        summary: 'Update track name',
+        value: {
+          name: 'Updated Track A',
+        },
+      },
+      example2: {
+        summary: 'Update training',
+        value: {
+          trainingId: 2,
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 200,
     description: 'Track updated successfully',
@@ -304,7 +342,7 @@ export class TrackController {
       example: {
         id: 1,
         name: 'Updated Track A',
-        training_id: 1,
+        trainingId: 1,
       },
     },
   })

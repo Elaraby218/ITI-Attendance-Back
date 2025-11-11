@@ -4,6 +4,7 @@ import {
   Column,
   CreateDateColumn,
   ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import { Student } from './student.entity';
 
@@ -11,9 +12,6 @@ import { Student } from './student.entity';
 export class AttendanceRecord {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ type: 'int' })
-  student_id: number;
 
   @Column({ type: 'date' })
   date: Date;
@@ -31,5 +29,6 @@ export class AttendanceRecord {
   created_at: Date;
 
   @ManyToOne(() => Student, (student) => student.attendance_records)
+  @JoinColumn({ name: 'studentId' })
   student: Student;
 }
