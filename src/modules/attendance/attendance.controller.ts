@@ -18,9 +18,10 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiBody,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { AttendanceService } from './attendance.service';
-import { CheckInDto, CheckOutDto, SearchStudentDto, TrackAttendanceDto } from './dto';
+import { CheckInDto, CheckOutDto, SearchStudentDto, TrackAttendanceDto, AttendanceRangeDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -321,5 +322,116 @@ export class AttendanceController {
         ? TimezoneUtil.formatEgyptTime(new Date(record.check_out_time))
         : null,
     }));
+  }
+
+  /**
+   * Get attendance records for a track within a date range
+   * Returns all students (present and absent) for the date range
+   * By default returns today's attendance
+   * (Super Admin and Training Admin only)
+   */
+  @Get('track/:trainingId/:trackId/range')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin', 'training_admin')
+  @ApiQuery({
+    name: 'fromDate',
+    required: false,
+    type: String,
+    description: 'Start date in format YYYY-MM-DD. Example: 2025-11-01. If not provided, defaults to today.',
+    example: '2025-11-01',
+  })
+  @ApiQuery({
+    name: 'toDate',
+    required: false,
+    type: String,
+    description: 'End date in format YYYY-MM-DD. Example: 2025-11-12. If not provided, defaults to today.',
+    example: '2025-11-12',
+  })
+  @ApiOperation({
+    summary: 'Get track attendance by date range',
+    description: 'Get all students attendance records for a specific track within a date range. Pass date parameters as query strings in the URL. By default returns today\'s attendance if no dates provided. Super Admin can access all trainings. Training Admin can only access their assigned trainings. Returns all students with present/absent status.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Track attendance by date range retrieved successfully, grouped by date',
+    schema: {
+      example: {
+        '2025-11-12': [
+          {
+            name: 'Ahmed Mohamed',
+            check_in_time: '12/11/2025 09:00:15',
+            check_out_time: '12/11/2025 17:30:45',
+          },
+          {
+            name: 'Fatima Ali',
+            check_in_time: null,
+            check_out_time: null,
+          },
+        ],
+        '2025-11-11': [
+          {
+            name: 'Ahmed Mohamed',
+            check_in_time: '11/11/2025 09:15:00',
+            check_out_time: '11/11/2025 17:45:30',
+          },
+          {
+            name: 'Fatima Ali',
+            check_in_time: null,
+            check_out_time: null,
+          },
+        ],
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error - invalid date format or training_admin trying to access another admin\'s training',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Super_admin can access all trainings. Training_admin can only access trainings assigned to them.',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Track not found in the specified training',
+  })
+  async getTrackAttendanceByRange(
+    @Param('trainingId', ParseIntPipe) trainingId: number,
+    @Param('trackId', ParseIntPipe) trackId: number,
+    @Query() rangeDto: AttendanceRangeDto,
+    @Request() req: any,
+  ) {
+    // Extract user info from JWT token
+    const userRole = req.user?.role;
+    const userId = req.user?.id;
+
+    const records = await this.attendanceService.getTrackAttendanceByDateRange(
+      trainingId,
+      trackId,
+      rangeDto.fromDate,
+      rangeDto.toDate,
+      userRole,
+      userId,
+    );
+
+    // Format the grouped records: records is now an object with dates as keys
+    const formattedRecords = {};
+    Object.entries(records).forEach(([date, students]: [string, any[]]) => {
+      formattedRecords[date] = students.map((record) => ({
+        ...record,
+        check_in_time: record.check_in_time
+          ? TimezoneUtil.formatEgyptTime(new Date(record.check_in_time))
+          : null,
+        check_out_time: record.check_out_time
+          ? TimezoneUtil.formatEgyptTime(new Date(record.check_out_time))
+          : null,
+      }));
+    });
+
+    return formattedRecords;
   }
 }

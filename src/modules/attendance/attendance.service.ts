@@ -274,4 +274,133 @@ export class AttendanceService {
 
     return studentsWithAttendance;
   }
+
+  /**
+   * Get attendance records for a track within a date range, grouped by date
+   * @param trainingId - Training ID
+   * @param trackId - Track ID
+   * @param fromDate - Start date (optional, defaults to today)
+   * @param toDate - End date (optional, defaults to today)
+   * @param userRole - Role of the requesting user
+   * @param userId - ID of the requesting user (required for training_admin)
+   * @returns Object with dates as keys and array of students as values, grouped by date
+   */
+  async getTrackAttendanceByDateRange(
+    trainingId: number,
+    trackId: number,
+    fromDate?: string,
+    toDate?: string,
+    userRole?: string,
+    userId?: number,
+  ): Promise<any> {
+    // Verify training and track exist
+    const track = await this.trackRepository.findOne({
+      where: { id: trackId, training: { id: trainingId } },
+      relations: ['training', 'training.admin', 'students'],
+    });
+
+    if (!track) {
+      throw new NotFoundException(
+        `Track with ID ${trackId} not found in training ${trainingId}`,
+      );
+    }
+
+    // Authorization check: training_admin can only access their own training
+    if (userRole === 'training_admin') {
+      if (track.training.admin.id !== userId) {
+        throw new BadRequestException(
+          `You do not have permission to access attendance for this training. Only the assigned training admin can view this data.`,
+        );
+      }
+    }
+
+    // Parse dates - default to today if not provided
+    let startDate = new Date();
+    let endDate = new Date();
+
+    if (fromDate) {
+      startDate = new Date(fromDate);
+      startDate.setHours(0, 0, 0, 0);
+    } else {
+      startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (toDate) {
+      endDate = new Date(toDate);
+      endDate.setHours(23, 59, 59, 999);
+    } else {
+      endDate.setHours(23, 59, 59, 999);
+    }
+
+    // Get all students in the track
+    const students = track.students;
+
+    // For each student, get their attendance records in the date range
+    const attendanceRecords = await Promise.all(
+      students.map(async (student) => {
+        const records = await this.attendanceRepository.find({
+          where: {
+            student: { id: student.id },
+          },
+          order: {
+            date: 'DESC',
+          },
+        });
+
+        // Filter records by date range
+        const filteredRecords = records.filter((record) => {
+          const recordDate = new Date(record.date);
+          return recordDate >= startDate && recordDate <= endDate;
+        });
+
+        // If student has attendance records in the range, return them
+        if (filteredRecords.length > 0) {
+          return filteredRecords.map((record) => ({
+            name: student.name,
+            check_in_time: record.check_in_time,
+            check_out_time: record.check_out_time,
+            date: record.date,
+          }));
+        }
+
+        // If no attendance records, create absence entries for each day in the range
+        const absenceDates = [];
+        const current = new Date(startDate);
+        while (current <= endDate) {
+          absenceDates.push({
+            name: student.name,
+            check_in_time: null,
+            check_out_time: null,
+            date: new Date(current),
+          });
+          current.setDate(current.getDate() + 1);
+        }
+
+        return absenceDates;
+      }),
+    );
+
+    // Flatten the array
+    const allRecords = attendanceRecords.flat();
+
+    // Group records by date
+    const groupedByDate = allRecords.reduce((acc, record) => {
+      const dateKey = new Date(record.date).toISOString().split('T')[0]; // Get date in YYYY-MM-DD format
+      if (!acc[dateKey]) {
+        acc[dateKey] = [];
+      }
+      acc[dateKey].push(record);
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    // Sort dates in descending order (newest first)
+    const sortedGroupedByDate = {};
+    Object.keys(groupedByDate)
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
+      .forEach((date) => {
+        sortedGroupedByDate[date] = groupedByDate[date];
+      });
+
+    return sortedGroupedByDate;
+  }
 }
