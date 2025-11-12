@@ -276,14 +276,14 @@ export class AttendanceService {
   }
 
   /**
-   * Get attendance records for a track within a date range, grouped by date
+   * Get attendance records for a track within a date range, grouped by student
    * @param trainingId - Training ID
    * @param trackId - Track ID
    * @param fromDate - Start date (optional, defaults to today)
    * @param toDate - End date (optional, defaults to today)
    * @param userRole - Role of the requesting user
    * @param userId - ID of the requesting user (required for training_admin)
-   * @returns Object with dates as keys and array of students as values, grouped by date
+   * @returns Array of students with their attendance records for the date range
    */
   async getTrackAttendanceByDateRange(
     trainingId: number,
@@ -292,7 +292,7 @@ export class AttendanceService {
     toDate?: string,
     userRole?: string,
     userId?: number,
-  ): Promise<any> {
+  ): Promise<any[]> {
     // Verify training and track exist
     const track = await this.trackRepository.findOne({
       where: { id: trackId, training: { id: trainingId } },
@@ -314,21 +314,25 @@ export class AttendanceService {
       }
     }
 
-    // Parse dates - default to today if not provided
-    let startDate = new Date();
-    let endDate = new Date();
+    // Parse dates - Parse YYYY-MM-DD format without timezone conversion
+    let startDate: Date;
+    let endDate: Date;
 
     if (fromDate) {
-      startDate = new Date(fromDate);
-      startDate.setHours(0, 0, 0, 0);
+      // Parse fromDate as YYYY-MM-DD without timezone conversion
+      const [startYear, startMonth, startDay] = fromDate.split('-').map(Number);
+      startDate = new Date(startYear, startMonth - 1, startDay, 0, 0, 0, 0);
     } else {
+      startDate = new Date();
       startDate.setHours(0, 0, 0, 0);
     }
 
     if (toDate) {
-      endDate = new Date(toDate);
-      endDate.setHours(23, 59, 59, 999);
+      // Parse toDate as YYYY-MM-DD without timezone conversion
+      const [endYear, endMonth, endDay] = toDate.split('-').map(Number);
+      endDate = new Date(endYear, endMonth - 1, endDay, 23, 59, 59, 999);
     } else {
+      endDate = new Date();
       endDate.setHours(23, 59, 59, 999);
     }
 
@@ -336,71 +340,176 @@ export class AttendanceService {
     const students = track.students;
 
     // For each student, get their attendance records in the date range
-    const attendanceRecords = await Promise.all(
+    const result = await Promise.all(
       students.map(async (student) => {
         const records = await this.attendanceRepository.find({
           where: {
             student: { id: student.id },
           },
-          order: {
-            date: 'DESC',
-          },
         });
 
-        // Filter records by date range
+        // Convert start and end dates to YYYY-MM-DD strings for comparison
+        const startDateStr = startDate.getFullYear() + '-' + 
+                             String(startDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                             String(startDate.getDate()).padStart(2, '0');
+        const endDateStr = endDate.getFullYear() + '-' + 
+                           String(endDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(endDate.getDate()).padStart(2, '0');
+
+        // Filter records by date range (using string comparison)
         const filteredRecords = records.filter((record) => {
-          const recordDate = new Date(record.date);
-          return recordDate >= startDate && recordDate <= endDate;
+          const recordDateStr = new Date(record.date).toISOString().split('T')[0];
+          return recordDateStr >= startDateStr && recordDateStr <= endDateStr;
         });
 
-        // If student has attendance records in the range, return them
-        if (filteredRecords.length > 0) {
-          return filteredRecords.map((record) => ({
-            name: student.name,
-            check_in_time: record.check_in_time,
-            check_out_time: record.check_out_time,
-            date: record.date,
-          }));
-        }
-
-        // If no attendance records, create absence entries for each day in the range
-        const absenceDates = [];
+        // Build array of attendance days for this student
+        const attendanceDays = [];
         const current = new Date(startDate);
-        while (current <= endDate) {
-          absenceDates.push({
-            name: student.name,
-            check_in_time: null,
-            check_out_time: null,
-            date: new Date(current),
+        
+        while (true) {
+          // Build date string directly from current date components (no UTC conversion)
+          const currentYear = current.getFullYear();
+          const currentMonth = String(current.getMonth() + 1).padStart(2, '0');
+          const currentDay = String(current.getDate()).padStart(2, '0');
+          const dateStr = `${currentYear}-${currentMonth}-${currentDay}`;
+          
+          // Check if we've exceeded the end date
+          if (dateStr > endDateStr) {
+            break;
+          }
+          
+          // Find record for this date
+          const record = filteredRecords.find((r) => {
+            const recordDate = new Date(r.date).toISOString().split('T')[0];
+            return recordDate === dateStr;
           });
+
+          attendanceDays.push({
+            date: dateStr,
+            check_in_time: record?.check_in_time || null,
+            check_out_time: record?.check_out_time || null,
+          });
+
           current.setDate(current.getDate() + 1);
         }
 
-        return absenceDates;
+        return {
+          student_name: student.name,
+          attendance_days: attendanceDays,
+        };
       }),
     );
 
-    // Flatten the array
-    const allRecords = attendanceRecords.flat();
-
-    // Group records by date
-    const groupedByDate = allRecords.reduce((acc, record) => {
-      const dateKey = new Date(record.date).toISOString().split('T')[0]; // Get date in YYYY-MM-DD format
-      if (!acc[dateKey]) {
-        acc[dateKey] = [];
-      }
-      acc[dateKey].push(record);
-      return acc;
-    }, {} as Record<string, any[]>);
-
-    // Sort dates in descending order (newest first)
-    const sortedGroupedByDate = {};
-    Object.keys(groupedByDate)
-      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
-      .forEach((date) => {
-        sortedGroupedByDate[date] = groupedByDate[date];
-      });
-
-    return sortedGroupedByDate;
+    return result;
   }
+
+  /**
+   * Get weekly attendance for a track (current week: Saturday to Friday)
+   * @param trainingId - Training ID
+   * @param trackId - Track ID
+   * @param userRole - Role of the requesting user
+   * @param userId - ID of the requesting user (required for training_admin)
+   * @returns Array of students with their daily attendance for the current week
+   */
+  async getWeeklyTrackAttendance(
+    trainingId: number,
+    trackId: number,
+    userRole?: string,
+    userId?: number,
+  ): Promise<any[]> {
+    // Verify training and track exist
+    const track = await this.trackRepository.findOne({
+      where: { id: trackId, training: { id: trainingId } },
+      relations: ['training', 'training.admin', 'students'],
+    });
+
+    if (!track) {
+      throw new NotFoundException(
+        `Track with ID ${trackId} not found in training ${trainingId}`,
+      );
+    }
+
+    // Authorization check: training_admin can only access their own training
+    if (userRole === 'training_admin') {
+      if (track.training.admin.id !== userId) {
+        throw new BadRequestException(
+          `You do not have permission to access attendance for this training. Only the assigned training admin can view this data.`,
+        );
+      }
+    }
+
+    // Calculate Saturday of current week
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0 = Sunday, 6 = Saturday
+    
+    // Calculate how many days to subtract to get to Saturday
+    // If today is Saturday(6): subtract 0, Sunday(0): subtract 6, Monday(1): subtract 2, etc.
+    let daysToSubtract: number;
+    if (dayOfWeek === 6) {
+      daysToSubtract = 0; // Already Saturday
+    } else if (dayOfWeek === 0) {
+      daysToSubtract = 6; // Sunday, go back 6 days to Saturday
+    } else {
+      daysToSubtract = dayOfWeek + 1; // Mon(1)->2, Tue(2)->3, etc.
+    }
+    
+    // Get Saturday date
+    const saturdayDate = new Date(today);
+    saturdayDate.setDate(saturdayDate.getDate() - daysToSubtract);
+    saturdayDate.setHours(0, 0, 0, 0);
+
+    // Build array of 7 dates (Saturday to Friday) without using toISOString()
+    const week: { date: Date; dateStr: string }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(saturdayDate);
+      date.setDate(date.getDate() + i);
+      
+      // Build date string directly from date components (no UTC conversion)
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+      
+      week.push({
+        date,
+        dateStr,
+      });
+    }
+
+    // Get all students in track
+    const students = track.students;
+
+    // Build weekly attendance for each student
+    const weeklyAttendance = await Promise.all(
+      students.map(async (student) => {
+        // Get all attendance records for this student
+        const records = await this.attendanceRepository.find({
+          where: { student: { id: student.id } },
+        });
+
+        // Build daily attendance for each of the 7 days
+        const weekAttendance = week.map((dayInfo) => {
+          // Find record matching this date
+          const record = records.find((r) => {
+            const recordDate = new Date(r.date).toISOString().split('T')[0];
+            return recordDate === dayInfo.dateStr;
+          });
+
+          return {
+            date: dayInfo.dateStr,
+            check_in_time: record?.check_in_time || null,
+            check_out_time: record?.check_out_time || null,
+          };
+        });
+
+        return {
+          student_name: student.name,
+          week_attendance: weekAttendance,
+        };
+      }),
+    );
+
+    return weeklyAttendance;
+  }
+
 }

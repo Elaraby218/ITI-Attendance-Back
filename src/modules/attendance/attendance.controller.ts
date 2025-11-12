@@ -353,34 +353,50 @@ export class AttendanceController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Track attendance by date range retrieved successfully, grouped by date',
+    description: 'Track attendance by date range retrieved successfully, grouped by student',
     schema: {
-      example: {
-        '2025-11-12': [
-          {
-            name: 'Ahmed Mohamed',
-            check_in_time: '12/11/2025 09:00:15',
-            check_out_time: '12/11/2025 17:30:45',
-          },
-          {
-            name: 'Fatima Ali',
-            check_in_time: null,
-            check_out_time: null,
-          },
-        ],
-        '2025-11-11': [
-          {
-            name: 'Ahmed Mohamed',
-            check_in_time: '11/11/2025 09:15:00',
-            check_out_time: '11/11/2025 17:45:30',
-          },
-          {
-            name: 'Fatima Ali',
-            check_in_time: null,
-            check_out_time: null,
-          },
-        ],
-      },
+      example: [
+        {
+          student_name: 'Ahmed Mohamed',
+          attendance_days: [
+            {
+              date: '2025-11-01',
+              check_in_time: '01/11/2025 09:00:15',
+              check_out_time: '01/11/2025 17:30:45',
+            },
+            {
+              date: '2025-11-02',
+              check_in_time: null,
+              check_out_time: null,
+            },
+            {
+              date: '2025-11-03',
+              check_in_time: '03/11/2025 09:10:00',
+              check_out_time: '03/11/2025 17:25:30',
+            },
+          ],
+        },
+        {
+          student_name: 'Fatima Ali',
+          attendance_days: [
+            {
+              date: '2025-11-01',
+              check_in_time: null,
+              check_out_time: null,
+            },
+            {
+              date: '2025-11-02',
+              check_in_time: '02/11/2025 09:00:00',
+              check_out_time: '02/11/2025 17:30:00',
+            },
+            {
+              date: '2025-11-03',
+              check_in_time: null,
+              check_out_time: null,
+            },
+          ],
+        },
+      ],
     },
   })
   @ApiResponse({
@@ -418,20 +434,124 @@ export class AttendanceController {
       userId,
     );
 
-    // Format the grouped records: records is now an object with dates as keys
-    const formattedRecords = {};
-    Object.entries(records).forEach(([date, students]: [string, any[]]) => {
-      formattedRecords[date] = students.map((record) => ({
-        ...record,
-        check_in_time: record.check_in_time
-          ? TimezoneUtil.formatEgyptTime(new Date(record.check_in_time))
+    // Format times for Egypt timezone
+    return records.map((student) => ({
+      student_name: student.student_name,
+      attendance_days: student.attendance_days.map((day) => ({
+        date: day.date,
+        check_in_time: day.check_in_time
+          ? TimezoneUtil.formatEgyptTime(new Date(day.check_in_time))
           : null,
-        check_out_time: record.check_out_time
-          ? TimezoneUtil.formatEgyptTime(new Date(record.check_out_time))
+        check_out_time: day.check_out_time
+          ? TimezoneUtil.formatEgyptTime(new Date(day.check_out_time))
           : null,
-      }));
-    });
+      })),
+    }));
+  }
 
-    return formattedRecords;
+  /**
+   * Get weekly attendance for a track (Saturday to Friday)
+   * Returns current week's attendance (Saturday to Friday)
+   * (Super Admin and Training Admin only)
+   */
+  @Get('track/:trainingId/:trackId/weekly')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin', 'training_admin')
+  @ApiOperation({
+    summary: 'Get weekly track attendance (Saturday to Friday)',
+    description: 'Get all students in a track with their daily attendance records for the current 7-day week starting from Saturday. Super Admin can access all trainings. Training Admin can only access their assigned trainings.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Weekly track attendance retrieved successfully',
+    schema: {
+      example: [
+        {
+          student_name: 'Ahmed Mohamed',
+          week_attendance: [
+            {
+              date: '2025-11-08',
+              check_in_time: '08/11/2025 09:00:15',
+              check_out_time: '08/11/2025 17:30:45',
+            },
+            {
+              date: '2025-11-09',
+              check_in_time: null,
+              check_out_time: null,
+            },
+            {
+              date: '2025-11-10',
+              check_in_time: '10/11/2025 09:10:00',
+              check_out_time: '10/11/2025 17:25:30',
+            },
+            {
+              date: '2025-11-11',
+              check_in_time: null,
+              check_out_time: null,
+            },
+            {
+              date: '2025-11-12',
+              check_in_time: '12/11/2025 09:05:00',
+              check_out_time: '12/11/2025 17:35:10',
+            },
+            {
+              date: '2025-11-13',
+              check_in_time: null,
+              check_out_time: null,
+            },
+            {
+              date: '2025-11-14',
+              check_in_time: '14/11/2025 09:00:00',
+              check_out_time: '14/11/2025 17:30:00',
+            },
+          ],
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error - training_admin trying to access another admin\'s training',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Super_admin can access all trainings. Training_admin can only access trainings assigned to them.',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Track not found in the specified training',
+  })
+  async getWeeklyTrackAttendance(
+    @Param('trainingId', ParseIntPipe) trainingId: number,
+    @Param('trackId', ParseIntPipe) trackId: number,
+    @Request() req?: any,
+  ) {
+    const userRole = req.user?.role;
+    const userId = req.user?.id;
+
+    const records = await this.attendanceService.getWeeklyTrackAttendance(
+      trainingId,
+      trackId,
+      userRole,
+      userId,
+    );
+
+    // Format times for Egypt timezone
+    return records.map((student) => ({
+      student_name: student.student_name,
+      week_attendance: student.week_attendance.map((day) => ({
+        date: day.date,
+        check_in_time: day.check_in_time
+          ? TimezoneUtil.formatEgyptTime(new Date(day.check_in_time))
+          : null,
+        check_out_time: day.check_out_time
+          ? TimezoneUtil.formatEgyptTime(new Date(day.check_out_time))
+          : null,
+      })),
+    }));
   }
 }
