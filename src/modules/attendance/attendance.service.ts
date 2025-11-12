@@ -206,4 +206,72 @@ export class AttendanceService {
       relations: ['student'],
     });
   }
+
+  /**
+   * Get all students in a track with their today's attendance status
+   * @param trainingId - Training ID
+   * @param trackId - Track ID
+   * @param userRole - Role of the requesting user
+   * @param userId - ID of the requesting user (required for training_admin)
+   * @returns Array of students with attendance status for current day
+   */
+  async getTrackAttendance(
+    trainingId: number,
+    trackId: number,
+    userRole: string,
+    userId?: number,
+  ): Promise<any[]> {
+    // Verify training and track exist
+    const track = await this.trackRepository.findOne({
+      where: { id: trackId, training: { id: trainingId } },
+      relations: ['training', 'training.admin', 'students'],
+    });
+
+    if (!track) {
+      throw new NotFoundException(
+        `Track with ID ${trackId} not found in training ${trainingId}`,
+      );
+    }
+
+    // Authorization check: training_admin can only access their own training
+    if (userRole === 'training_admin') {
+      if (track.training.admin.id !== userId) {
+        throw new BadRequestException(
+          `You do not have permission to access attendance for this training. Only the assigned training admin can view this data.`,
+        );
+      }
+    }
+
+    // Get today's date
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Get all students in this track with their today's attendance
+    const studentsWithAttendance = await Promise.all(
+      track.students.map(async (student) => {
+        const attendance = await this.attendanceRepository.findOne({
+          where: {
+            student: { id: student.id },
+            date: today,
+          },
+        });
+
+        return {
+          student_id: student.id,
+          name: student.name,
+          email: student.email,
+          national_id: student.national_id,
+          status: attendance ? attendance.status : 'absent',
+          check_in_time: attendance
+            ? attendance.check_in_time
+            : null,
+          check_out_time: attendance
+            ? attendance.check_out_time
+            : null,
+        };
+      }),
+    );
+
+    return studentsWithAttendance;
+  }
 }

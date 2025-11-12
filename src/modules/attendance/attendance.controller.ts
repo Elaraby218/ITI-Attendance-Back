@@ -4,10 +4,13 @@ import {
   Get,
   Body,
   Query,
+  Param,
+  Request,
   UseGuards,
   HttpCode,
   HttpStatus,
   BadRequestException,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,7 +20,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { AttendanceService } from './attendance.service';
-import { CheckInDto, CheckOutDto, SearchStudentDto } from './dto';
+import { CheckInDto, CheckOutDto, SearchStudentDto, TrackAttendanceDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -236,5 +239,87 @@ export class AttendanceController {
   async checkOut(@Body() checkOutDto: CheckOutDto) {
     const attendance = await this.attendanceService.checkOut(checkOutDto);
     return this.formatAttendanceResponse(attendance);
+  }
+
+  /**
+   * Get all students attendance for a specific track in a training
+   * Returns all students in the track with their today's attendance status
+   * Super Admin can access all trainings. Training Admin can only access their assigned trainings.
+   */
+  @Get('track/:trainingId/:trackId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin', 'training_admin')
+  @ApiOperation({
+    summary: 'Get track attendance for current day',
+    description: 'Get all students in a specific track with their attendance status for today. Super Admin can view all trainings. Training Admin can only view trainings assigned to them. Shows check-in and check-out times if present, or absent status with null times.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Track attendance retrieved successfully',
+    schema: {
+      example: [
+        {
+          student_id: 1,
+          name: 'Ahmed Mohamed',
+          email: 'ahmed@example.com',
+          national_id: '12345678901234',
+          status: 'present',
+          check_in_time: '2025-11-11T09:00:15.000Z',
+          check_out_time: '2025-11-11T17:30:45.000Z',
+        },
+        {
+          student_id: 2,
+          name: 'Fatima Ali',
+          email: 'fatima@example.com',
+          national_id: '98765432109876',
+          status: 'absent',
+          check_in_time: null,
+          check_out_time: null,
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error - invalid training ID, track ID, or training_admin trying to access another admin\'s training',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Super_admin can access all trainings. Training_admin can only access trainings assigned to them.',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Track not found in the specified training',
+  })
+  async getTrackAttendance(
+    @Param('trainingId', ParseIntPipe) trainingId: number,
+    @Param('trackId', ParseIntPipe) trackId: number,
+    @Request() req: any,
+  ) {
+    // Extract user info from JWT token
+    const userRole = req.user?.role;
+    const userId = req.user?.id;
+
+    const attendance = await this.attendanceService.getTrackAttendance(
+      trainingId,
+      trackId,
+      userRole,
+      userId,
+    );
+    
+    // Format times using TimezoneUtil if check_in_time exists
+    return attendance.map((record) => ({
+      ...record,
+      check_in_time: record.check_in_time
+        ? TimezoneUtil.formatEgyptTime(new Date(record.check_in_time))
+        : null,
+      check_out_time: record.check_out_time
+        ? TimezoneUtil.formatEgyptTime(new Date(record.check_out_time))
+        : null,
+    }));
   }
 }
