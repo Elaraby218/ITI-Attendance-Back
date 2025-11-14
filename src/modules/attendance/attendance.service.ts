@@ -25,6 +25,50 @@ export class AttendanceService {
   ) {}
 
   /**
+   * Get current date in Egypt timezone (Africa/Cairo)
+   * Automatically handles DST changes
+   */
+  private getEgyptToday(): Date {
+    const formatter = new Intl.DateTimeFormat('en-EG', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: 'Africa/Cairo',
+    });
+
+    const parts = formatter.formatToParts(new Date());
+    const year = parseInt(parts.find(p => p.type === 'year')?.value || '0');
+    const month = parseInt(parts.find(p => p.type === 'month')?.value || '0') - 1;
+    const day = parseInt(parts.find(p => p.type === 'day')?.value || '0');
+
+    const egyptDate = new Date(year, month, day, 0, 0, 0, 0);
+    return egyptDate;
+  }
+
+  /**
+   * Get day of week in Egypt timezone
+   */
+  private getEgyptDayOfWeek(): number {
+    const formatter = new Intl.DateTimeFormat('en-EG', {
+      weekday: 'long',
+      timeZone: 'Africa/Cairo',
+    });
+
+    const dayName = formatter.format(new Date());
+    const days: { [key: string]: number } = {
+      Sunday: 0,
+      Monday: 1,
+      Tuesday: 2,
+      Wednesday: 3,
+      Thursday: 4,
+      Friday: 5,
+      Saturday: 6,
+    };
+
+    return days[dayName] || 0;
+  }
+
+  /**
    * Search student by national ID with today's attendance record
    * @param searchStudentDto - Contains national_id
    * @returns Student with track details and today's attendance record id (if exists - returns LATEST today's record)
@@ -43,9 +87,8 @@ export class AttendanceService {
       );
     }
 
-    // Get today's LATEST attendance record if exists
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Get today's LATEST attendance record if exists (using Egypt timezone)
+    const today = this.getEgyptToday();
 
     const todayAttendance = await this.attendanceRepository.findOne({
       where: {
@@ -114,9 +157,8 @@ export class AttendanceService {
       );
     }
 
-    // Check if student already checked in today for this track
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Check if student already checked in today for this track (using Egypt timezone)
+    const today = this.getEgyptToday();
 
     const existingCheckIn = await this.attendanceRepository.findOne({
       where: {
@@ -314,7 +356,7 @@ export class AttendanceService {
       }
     }
 
-    // Parse dates - Parse YYYY-MM-DD format without timezone conversion
+    // Parse dates in Egypt timezone - Parse YYYY-MM-DD format without timezone conversion
     let startDate: Date;
     let endDate: Date;
 
@@ -323,7 +365,7 @@ export class AttendanceService {
       const [startYear, startMonth, startDay] = fromDate.split('-').map(Number);
       startDate = new Date(startYear, startMonth - 1, startDay, 0, 0, 0, 0);
     } else {
-      startDate = new Date();
+      startDate = this.getEgyptToday();
       startDate.setHours(0, 0, 0, 0);
     }
 
@@ -332,7 +374,7 @@ export class AttendanceService {
       const [endYear, endMonth, endDay] = toDate.split('-').map(Number);
       endDate = new Date(endYear, endMonth - 1, endDay, 23, 59, 59, 999);
     } else {
-      endDate = new Date();
+      endDate = this.getEgyptToday();
       endDate.setHours(23, 59, 59, 999);
     }
 
@@ -438,9 +480,8 @@ export class AttendanceService {
       }
     }
 
-    // Calculate Saturday of current week
-    const today = new Date();
-    const dayOfWeek = today.getDay(); // 0 = Sunday, 6 = Saturday
+    // Calculate Saturday of current week using Egypt timezone
+    const dayOfWeek = this.getEgyptDayOfWeek(); // 0 = Sunday, 6 = Saturday
     
     // Calculate how many days to subtract to get to Saturday
     // If today is Saturday(6): subtract 0, Sunday(0): subtract 6, Monday(1): subtract 2, etc.
@@ -453,10 +494,9 @@ export class AttendanceService {
       daysToSubtract = dayOfWeek + 1; // Mon(1)->2, Tue(2)->3, etc.
     }
     
-    // Get Saturday date
-    const saturdayDate = new Date(today);
+    // Get Saturday date in Egypt timezone
+    const saturdayDate = this.getEgyptToday();
     saturdayDate.setDate(saturdayDate.getDate() - daysToSubtract);
-    saturdayDate.setHours(0, 0, 0, 0);
 
     // Build array of 7 dates (Saturday to Friday) without using toISOString()
     const week: { date: Date; dateStr: string }[] = [];
