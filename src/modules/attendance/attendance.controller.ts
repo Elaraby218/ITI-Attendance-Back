@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Put,
   Body,
   Query,
   Param,
@@ -21,7 +22,7 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { AttendanceService } from './attendance.service';
-import { CheckInDto, CheckOutDto, SearchStudentDto, TrackAttendanceDto, AttendanceRangeDto } from './dto';
+import { CheckInDto, CheckOutDto, SearchStudentDto, TrackAttendanceDto, AttendanceRangeDto, EditAttendanceDto } from './dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -553,5 +554,103 @@ export class AttendanceController {
           : null,
       })),
     }));
+  }
+
+  /**
+   * Edit an attendance record
+   * Allows admins and training admins to edit check-in/check-out times
+   */
+  @Put(':attendanceId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin', 'training_admin')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: 'Edit attendance record',
+    description: 'Edit check-in or check-out time for an attendance record. Only super_admin and training_admin can access this endpoint.',
+  })
+  @ApiBody({
+    type: EditAttendanceDto,
+    description: 'Attendance record to edit - provide check_in_time and/or check_out_time in ISO format',
+    examples: {
+      updateCheckInTime: {
+        summary: 'Update only check-in time',
+        value: {
+          attendanceId: 5,
+          check_in_time: '2025-11-14T09:15:30Z',
+        },
+      },
+      updateCheckOutTime: {
+        summary: 'Update only check-out time',
+        value: {
+          attendanceId: 5,
+          check_out_time: '2025-11-14T17:45:00Z',
+        },
+      },
+      updateBothTimes: {
+        summary: 'Update both check-in and check-out times',
+        value: {
+          attendanceId: 5,
+          check_in_time: '2025-11-14T09:15:30Z',
+          check_out_time: '2025-11-14T17:45:00Z',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Attendance record updated successfully',
+    examples: {
+      success: {
+        summary: 'Successful update response',
+        value: {
+          id: 5,
+          date: '2025-11-14',
+          check_in_time: '14/11/2025 09:15:30',
+          check_out_time: '14/11/2025 17:45:00',
+          status: 'present',
+          created_at: '2025-11-14T07:24:40.000Z',
+          updated_at: '2025-11-14T08:30:15.000Z',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid data provided',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin and training_admin can edit attendance records',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Attendance record not found',
+  })
+  async editAttendance(
+    @Param('attendanceId', ParseIntPipe) attendanceId: number,
+    @Body() editAttendanceDto: EditAttendanceDto,
+    @Request() req?: any,
+  ) {
+    // Note: Authorization is already checked by RolesGuard
+    const record = await this.attendanceService.editAttendance(
+      attendanceId,
+      editAttendanceDto.check_in_time,
+      editAttendanceDto.check_out_time,
+    );
+
+    // Format times using TimezoneUtil
+    return {
+      ...record,
+      check_in_time: record.check_in_time
+        ? TimezoneUtil.formatEgyptTime(new Date(record.check_in_time))
+        : null,
+      check_out_time: record.check_out_time
+        ? TimezoneUtil.formatEgyptTime(new Date(record.check_out_time))
+        : null,
+    };
   }
 }

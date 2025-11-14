@@ -232,6 +232,42 @@ export class AttendanceService {
   }
 
   /**
+   * Edit an attendance record by ID (Admin/Training Admin only)
+   * @param attendanceId - Attendance record ID
+   * @param check_in_time - Optional new check-in time
+   * @param check_out_time - Optional new check-out time
+   * @returns Updated attendance record
+   */
+  async editAttendance(
+    attendanceId: number,
+    check_in_time?: string,
+    check_out_time?: string,
+  ): Promise<AttendanceRecord> {
+    const attendance = await this.attendanceRepository.findOne({
+      where: { id: attendanceId },
+      relations: ['student'],
+    });
+
+    if (!attendance) {
+      throw new NotFoundException(
+        `Attendance record with ID ${attendanceId} not found`,
+      );
+    }
+
+    // Update check-in time if provided
+    if (check_in_time) {
+      attendance.check_in_time = new Date(check_in_time);
+    }
+
+    // Update check-out time if provided
+    if (check_out_time) {
+      attendance.check_out_time = new Date(check_out_time);
+    }
+
+    return await this.attendanceRepository.save(attendance);
+  }
+
+  /**
    * Get today's attendance for a student
    * @param student_id - Student ID
    * @returns Today's attendance record if exists
