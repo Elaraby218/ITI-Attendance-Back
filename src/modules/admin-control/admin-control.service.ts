@@ -109,4 +109,25 @@ export class AdminControlService {
   async closeAttendance(trainingId: number): Promise<AdminControl> {
     return this.updateByTraining(trainingId, { is_attendance_open: false });
   }
+
+  /**
+   * Get all trainings status
+   * @returns Array of all trainings with their attendance control status
+   */
+  async getAllTrainingsStatus(): Promise<any[]> {
+    // Get all AdminControl records with their associated trainings
+    const adminControls = await this.adminControlRepository.find({
+      relations: ['training'],
+      order: { training: { id: 'ASC' } },
+    });
+
+    // Format response with training details
+    return adminControls.map(control => ({
+      id: control.id,
+      trainingId: control.training.id,
+      trainingName: control.training.name,
+      is_attendance_open: control.is_attendance_open,
+      updated_at: control.updated_at,
+    }));
+  }
 }

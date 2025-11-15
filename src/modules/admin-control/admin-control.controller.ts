@@ -47,6 +47,61 @@ export class AdminControlController {
   }
 
   /**
+   * Get all trainings status (Super Admin only)
+   */
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'Get all trainings attendance control status',
+    description: 'Only super_admin can view attendance control status for all trainings. Returns a list of all trainings with their is_attendance_open status.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of all trainings with their attendance control status',
+    schema: {
+      example: [
+        {
+          id: 1,
+          trainingId: 1,
+          trainingName: 'Advanced NestJS',
+          is_attendance_open: true,
+          updated_at: '2025-11-15T08:30:00.000Z',
+        },
+        {
+          id: 2,
+          trainingId: 2,
+          trainingName: 'React Fundamentals',
+          is_attendance_open: false,
+          updated_at: '2025-11-15T09:15:00.000Z',
+        },
+        {
+          id: 3,
+          trainingId: 3,
+          trainingName: 'Python Basics',
+          is_attendance_open: true,
+          updated_at: '2025-11-14T16:45:00.000Z',
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can view admin control',
+  })
+  async getAllTrainingsStatus() {
+    const statuses = await this.adminControlService.getAllTrainingsStatus();
+    return statuses.map(status => ({
+      ...status,
+      updated_at: TimezoneUtil.formatEgyptTime(new Date(status.updated_at)),
+    }));
+  }
+
+  /**
    * Get AdminControl status for a training (Super Admin only)
    */
   @Get(':trainingId')
