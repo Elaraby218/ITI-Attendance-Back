@@ -165,4 +165,28 @@ export class TrackService {
       order: { id: 'ASC' },
     });
   }
+
+  /**
+   * Get all tracks grouped by training
+   * @returns Array of trainings with their associated tracks
+   */
+  async findAllGroupedByTraining(): Promise<any[]> {
+    // Get all trainings with their tracks
+    const trainings = await this.trainingRepository.find({
+      relations: ['tracks', 'admin'],
+      order: { id: 'ASC' },
+    });
+
+    // Format response: training info with tracks
+    return trainings.map(training => ({
+      training: {
+        id: training.id,
+        name: training.name,
+      },
+      tracks: training.tracks.map(track => ({
+        id: track.id,
+        name: track.name,
+      })),
+    }));
+  }
 }

@@ -170,6 +170,73 @@ export class TrackController {
   }
 
   /**
+   * Get all tracks grouped by training (Super Admin only)
+   */
+  @Get('grouped/by-training')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: 'Get all tracks grouped by training',
+    description: 'Only super_admin can view all tracks grouped by their training. Returns training info with associated tracks.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of trainings with their associated tracks',
+    schema: {
+      example: [
+        {
+          training: {
+            id: 1,
+            name: 'Advanced NestJS',
+          },
+          tracks: [
+            {
+              id: 1,
+              name: 'Track A',
+            },
+            {
+              id: 2,
+              name: 'Track B',
+            },
+            {
+              id: 3,
+              name: 'Track C',
+            },
+          ],
+        },
+        {
+          training: {
+            id: 2,
+            name: 'React Fundamentals',
+          },
+          tracks: [
+            {
+              id: 4,
+              name: 'Track X',
+            },
+            {
+              id: 5,
+              name: 'Track Y',
+            },
+          ],
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can access this endpoint',
+  })
+  async findAllGroupedByTraining() {
+    return this.trackService.findAllGroupedByTraining();
+  }
+
+  /**
    * Get all tracks (Super Admin only)
    */
   @Get()
