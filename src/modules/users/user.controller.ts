@@ -232,6 +232,98 @@ export class UserController {
   }
 
   /**
+   * Get all training admins (Super Admin only)
+   */
+  @Get('roles/training-admins')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: 'Get all training admins (Super Admin only)',
+    description: 'Retrieve a list of all training admin users',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of all training admins',
+    schema: {
+      example: [
+        {
+          id: 2,
+          name: 'Ahmed Hassan',
+          email: 'ahmed@example.com',
+          role: 'training_admin',
+          created_at: '2025-11-08 11:00:00',
+        },
+        {
+          id: 3,
+          name: 'Sara Mohammed',
+          email: 'sara@example.com',
+          role: 'training_admin',
+          created_at: '2025-11-09 10:30:00',
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can access this endpoint',
+  })
+  async getTrainingAdmins() {
+    const users = await this.usersService.findTrainingAdmins();
+    return users.map(user => this.formatUserResponse(user));
+  }
+
+  /**
+   * Get all office employees (Super Admin only)
+   */
+  @Get('roles/office-employees')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('super_admin')
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: 'Get all office employees (Super Admin only)',
+    description: 'Retrieve a list of all office employee users',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of all office employees',
+    schema: {
+      example: [
+        {
+          id: 4,
+          name: 'Fatima Ali',
+          email: 'fatima@example.com',
+          role: 'office_employee',
+          created_at: '2025-11-10 09:15:00',
+        },
+        {
+          id: 5,
+          name: 'Karim Mohamed',
+          email: 'karim@example.com',
+          role: 'office_employee',
+          created_at: '2025-11-11 14:45:00',
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - HttpOnly cookie is missing or invalid',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - Only super_admin can access this endpoint',
+  })
+  async getOfficeEmployees() {
+    const users = await this.usersService.findOfficeEmployees();
+    return users.map(user => this.formatUserResponse(user));
+  }
+
+  /**
    * Delete user (Super Admin only)
    */
   @Delete(':id')

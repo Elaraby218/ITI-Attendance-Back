@@ -79,6 +79,18 @@ export class UsersService {
     return this.usersRepository.find();
   }
 
+  async findByRole(role: string): Promise<User[]> {
+    return this.usersRepository.find({ where: { role } });
+  }
+
+  async findTrainingAdmins(): Promise<User[]> {
+    return this.findByRole('training_admin');
+  }
+
+  async findOfficeEmployees(): Promise<User[]> {
+    return this.findByRole('office_employee');
+  }
+
   async update(id: number, updateData: any): Promise<User> {
     const user = await this.findById(id);
     

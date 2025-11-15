@@ -133,11 +133,24 @@ export class TrainingService {
   /**
    * Delete training by ID
    * Also deletes associated AdminControl record
+   * Prevents deletion if training has assigned tracks
    * @param id - Training ID
    * @returns Success message
    */
   async delete(id: number): Promise<{ message: string }> {
     const training = await this.findById(id);
+
+    // Check if training has any assigned tracks
+    const trainingWithTracks = await this.trainingRepository.findOne({
+      where: { id },
+      relations: ['tracks'],
+    });
+
+    if (trainingWithTracks && trainingWithTracks.tracks && trainingWithTracks.tracks.length > 0) {
+      throw new BadRequestException(
+        `Cannot delete training "${training.name}" (ID: ${id}). It has ${trainingWithTracks.tracks.length} assigned track(s). Please delete or reassign all tracks before deleting the training.`,
+      );
+    }
 
     // Delete AdminControl record first (cascade or manual)
     await this.adminControlRepository.delete({ training: { id } });
