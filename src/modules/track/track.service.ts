@@ -144,11 +144,25 @@ export class TrackService {
 
   /**
    * Delete track by ID
+   * Prevents deletion if track has assigned students
    * @param id - Track ID
    * @returns Success message
    */
   async delete(id: number): Promise<{ message: string }> {
     const track = await this.findById(id);
+
+    // Check if track has any assigned students
+    const trackWithStudents = await this.trackRepository.findOne({
+      where: { id },
+      relations: ['students'],
+    });
+
+    if (trackWithStudents && trackWithStudents.students && trackWithStudents.students.length > 0) {
+      throw new BadRequestException(
+        `Cannot delete track "${track.name}". It has ${trackWithStudents.students.length} assigned student(s). Please remove or reassign all students to another track before deleting this track.`,
+      );
+    }
+
     await this.trackRepository.remove(track);
     return { message: `Track with ID ${id} deleted successfully` };
   }

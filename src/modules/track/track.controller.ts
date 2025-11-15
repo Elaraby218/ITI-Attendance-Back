@@ -382,22 +382,30 @@ export class TrackController {
     example: 1,
   })
   @ApiOperation({
-    summary: 'Update track by ID',
-    description: 'Only super_admin can update tracks',
+    summary: 'Update track by ID - update name and/or reassign to another training',
+    description: 'Only super_admin can update tracks. You can update the track name, reassign it to another training, or do both at the same time.',
   })
   @ApiBody({
     type: UpdateTrackDto,
+    description: 'Track update data - provide name and/or trainingId to reassign',
     examples: {
       example1: {
-        summary: 'Update track name',
+        summary: 'Update track name only',
         value: {
           name: 'Updated Track A',
         },
       },
       example2: {
-        summary: 'Update training',
+        summary: 'Reassign track to another training',
         value: {
           trainingId: 2,
+        },
+      },
+      example3: {
+        summary: 'Update name and reassign to another training',
+        value: {
+          name: 'New Track Name',
+          trainingId: 3,
         },
       },
     },
@@ -409,13 +417,13 @@ export class TrackController {
       example: {
         id: 1,
         name: 'Updated Track A',
-        trainingId: 1,
+        trainingId: 3,
       },
     },
   })
   @ApiResponse({
     status: 400,
-    description: 'Validation error',
+    description: 'Validation error - invalid track name or training ID',
   })
   @ApiResponse({
     status: 401,
